@@ -1,13 +1,11 @@
 # bybit-go5
 
-# WIP
-
 This Golang library implements the Bybit API v5
 
 [Docs](https://bybit-exchange.github.io/docs/v5/intro)
 
-REST and websocket api are implemented. I generated most structs from the documentation,
-which has some type error, so some API Calls produce error! 
+REST and websocket api are implemented. I generated all structs from the documentation,
+which had some type error, so some API Calls produce error! 
 If you notice one write an issue, and I fix it.
 
 ===
