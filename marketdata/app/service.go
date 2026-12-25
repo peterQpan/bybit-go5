@@ -1,6 +1,8 @@
 package app
 
 import (
+	"io"
+
 	"github.com/DawnKosmos/bybit-go5/marketdata/domain"
 )
 
@@ -9,15 +11,19 @@ import (
 // before any handler runs; unimplemented operations answer UNAVAILABLE
 // without side effects (03/09). A2-A6 add handlers behind this same gate.
 type Service struct {
-	Registry     *Registry
-	Clock        Clock
-	Generation   int64
-	NewRequestID func() string
-	Catalog      CatalogPort  // optional A2 read port; nil fails catalog ops closed
-	Provider     ProviderPort // optional A3 provider port; nil fails provider ops closed
-	Jobs         JobStore     // optional A4 persistence; nil fails job ops closed
-	Coverage     CoveragePort // planner evidence source (A4)
-	Worker       *Worker      // optional A4 execution engine
+	Registry      *Registry
+	Clock         Clock
+	Generation    int64
+	NewRequestID  func() string
+	Catalog       CatalogPort  // optional A2 read port; nil fails catalog ops closed
+	Provider      ProviderPort // optional A3 provider port; nil fails provider ops closed
+	Jobs          JobStore     // optional A4 persistence; nil fails job ops closed
+	Coverage      CoveragePort // planner evidence source (A4)
+	Worker        *Worker      // optional A4 execution engine
+	Snapshot      SnapshotPort // optional A5 snapshot reads
+	Artifacts     ArtifactStore
+	ExportPlans   ExportPlanStore
+	ParquetWriter func(w io.Writer, bars []domain.Bar) error
 }
 
 func NewService(clock Clock) *Service {
@@ -78,6 +84,34 @@ func (s *Service) Dispatch(req Request) (Envelope, *domain.AppError) {
 		return env, withReqID(domain.Unavailable(op.ID), reqID)
 	}
 	switch op.ID {
+	case "quality_get":
+		res, aerr := s.handleQuality(req.Actor, req.Params)
+		if aerr != nil {
+			return env, withReqID(aerr, reqID)
+		}
+		env.Result = res
+		return env, nil
+	case "sample_get":
+		res, aerr := s.handleSample(req.Actor, req.Params)
+		if aerr != nil {
+			return env, withReqID(aerr, reqID)
+		}
+		env.Result = res
+		return env, nil
+	case "export_preview":
+		res, aerr := s.handleExportPreview(req.Actor, req.Params)
+		if aerr != nil {
+			return env, withReqID(aerr, reqID)
+		}
+		env.Result = res
+		return env, nil
+	case "export_start":
+		res, aerr := s.handleExportStart(req.Actor, req.Params)
+		if aerr != nil {
+			return env, withReqID(aerr, reqID)
+		}
+		env.Result = res
+		return env, nil
 	case "fetch_plan":
 		res, aerr := s.handleFetchPlan(req.Actor, req.Params)
 		if aerr != nil {

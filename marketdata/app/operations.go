@@ -54,11 +54,11 @@ func operationCatalog() []Operation {
 		{ID: "job_pause", Right: "control", Package: "A4", Implemented: true, Request: jobControl()},
 		{ID: "job_resume", Right: "control", Package: "A4", Implemented: true, Request: jobControl()},
 		{ID: "job_cancel", Right: "control", Package: "A4", Implemented: true, Request: jobControl()},
-		{ID: "quality_get", Right: "read", Package: "A5", Request: analysisBase()},
+		{ID: "quality_get", Right: "read", Package: "A5", Implemented: true, Request: analysisBase()},
 		{ID: "profile_get", Right: "read", Package: "A6", Request: analysisBase()},
 		{ID: "compare_get", Right: "read", Package: "A6", Request: join(
 			analysisBase(), optStr("comparisonRaster"))},
-		{ID: "sample_get", Right: "sample", Package: "A5", Request: join(
+		{ID: "sample_get", Right: "sample", Package: "A5", Implemented: true, Request: join(
 			reqStr("snapshotId"), reqStr("seriesId"), rangeReq,
 			FieldSpec{Name: "fieldIds", Type: "array", Required: true, MinItems: 1, MaxItems: 12},
 			optInt("count"), optStr("cursor"))},
@@ -73,12 +73,12 @@ func operationCatalog() []Operation {
 		{ID: "curate_preview", Right: "plan", Package: "A6", Request: join(
 			FieldSpec{Name: "snapshotIds", Type: "array", Required: true, MinItems: 1, MaxItems: 20},
 			reqObj("recipe"))},
-		{ID: "export_preview", Right: "plan", Package: "A5", Request: join(
+		{ID: "export_preview", Right: "plan", Package: "A5", Implemented: true, Request: join(
 			optArr("snapshotIds"), optStr("resultArtifactId"),
 			reqStr("profile"), optObj("range"), optArr("fieldIds"), reqObj("recipe"))},
 		{ID: "curate_start", Right: "curate", Package: "A6", Request: join(
 			reqStr("planId"), reqStr("planHash"), idem)},
-		{ID: "export_start", Right: "export", Package: "A5", Request: join(
+		{ID: "export_start", Right: "export", Package: "A5", Implemented: true, Request: join(
 			reqStr("planId"), reqStr("planHash"), idem)},
 		{ID: "artifact_get", Right: "read", Package: "A5", Implemented: true, Request: join(reqStr("artifactId"))},
 		{ID: "storage_get", Right: "read", Package: "A2", Implemented: true, Request: join(optStr("objectKind"), page)},

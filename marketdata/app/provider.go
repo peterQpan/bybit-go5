@@ -39,6 +39,17 @@ type FieldsResult struct {
 }
 
 func (s *Service) handleProvider(op Operation, params map[string]any) (any, *domain.AppError) {
+	// WHY snapshot branch first: observed fields are read from the
+	// stored snapshot raw (A5), so fields_list needs no provider there.
+	if op.ID == "fields_list" {
+		if snap := paramString(params, "snapshotId"); snap != "" && s.Snapshot != nil {
+			fields, err := s.Snapshot.RawFields(snap)
+			if err != nil {
+				return nil, &domain.AppError{Code: domain.ErrStorageBlocked, Message: err.Error(), Retryable: true}
+			}
+			return FieldsResult{Items: fields}, nil
+		}
+	}
 	if s.Provider == nil {
 		return nil, domain.Unavailable(op.ID + " (no provider configured)")
 	}
@@ -59,6 +70,13 @@ func (s *Service) handleProvider(op Operation, params map[string]any) (any, *dom
 		}
 		return InstrumentsResult{Items: items}, nil
 	case "fields_list":
+		if snap := paramString(params, "snapshotId"); snap != "" && s.Snapshot != nil {
+			fields, err := s.Snapshot.RawFields(snap)
+			if err != nil {
+				return nil, &domain.AppError{Code: domain.ErrStorageBlocked, Message: err.Error(), Retryable: true}
+			}
+			return FieldsResult{Items: fields}, nil
+		}
 		return FieldsResult{Items: s.Provider.FieldCatalog()}, nil
 	}
 	return nil, domain.Unavailable(op.ID)
