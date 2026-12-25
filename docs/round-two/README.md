@@ -12,6 +12,7 @@ Das erste nutzbare Ergebnis ist eine lokale historische Datenlinie für öffentl
 - [04 · Qualität, Analyse und Datenprodukte](04-analyse.md)
 - [05 · Dashboard als lokale Arbeitsfläche](05-dashboard.md)
 - [06 · Umsetzung in prüfbaren Arbeitspaketen](06-umsetzung.md)
+- [08 · Maintainer-Ergebnis zum Planstand](08-maintainer-result.md) — A0-Preflightbefunde und planseitige Offenheiten; kein Implementierungsauftrag
 
 ## Erster Arbeitsauftrag nach gesonderter Beauftragung
 
