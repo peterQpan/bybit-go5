@@ -38,3 +38,11 @@ Ein lokaler Betreiber, mehrere getrennte Akteur-IDs. Alles opt-in, einschließli
 ## Erweiterung ohne Neuentwurf
 
 Trades mit Quell-ID, Preis, Menge und Richtung, Quotes mit beiden Seiten und Größen, Buch mit Snapshot-ID, Sequenzbereich und geordneten Aktionen je Preisniveau, Funding mit Bezugsperiode, Open Interest mit Einheit, Index und Verhältnis mit Definition. Instrumentenversionen führen Basis, Quote, Settlement, Multiplikator, Tick, Lot, Status, Alias und Gültigkeit. Externe Reihen ergänzen Kalender, Publikation und Vintage. Je Familie eigener Schlüssel, Qualitätsnenner, Mapping und Testbeleg vor Aktivierung. Replay sortiert nach belegter Sichtbarkeit, dann Quellsequenz und stabiler ID. Spread, Gebühren und Lücken nur aus ausgewiesenen Eingaben. Keine Handelsausführung.
+
+## Verbindliche Präzisierungen aus dem Audit (F2, F3, F13)
+
+Die Capture-Grenze liegt vor jeder typisierten Dekodierung; Vertrag und Recovery stehen in 02. A0 prüft anhand eines lokalen HTTP-Testservers, ob der Root-Client Status, Body und Fehler vollständig über seinen injizierbaren Client erfassen lässt. Falls nicht, verwendet ausschließlich marketdata einen separaten öffentlichen HTTP-Adapter mit derselben Endpoint-Zuordnung und denselben Fixtures; kein Eingriff in Root. Entscheidung samt Reproduktionsfall dokumentieren.
+
+Inventar bedeutet nicht Adapterliste: A3 erstellt einen versionierten, quellengebundenen Angebotssnapshot nach 02, B1 bearbeitet dessen öffentliche Familien und Zugangswege. Neue oder geänderte Angebote erzeugen einen neuen Inventarstand, keine rückwirkende Änderung.
+
+Dependency-Gate: A0 dokumentiert Ziel-OS/Architektur, Go-Version, Root-Baseline und Offline-Build. Vor A2 SQLite-Treiber, vor A3 Parquet-Writer, vor A6 DuckDB/Arrow und vor A8 Web-Stack anhand eines minimalen reproduzierbaren Builds auswählen. Je Dependency direkte und transitive Versionen, Lizenz/NOTICE, native Laufzeit, Plattformmatrix, Offline-Installierbarkeit, Sicherheitsbefunde und Größen-/Leistungsprobe in Entscheidungstabelle festhalten; Lockfiles bzw. go.sum verbindlich. Keine ungeprüfte Lizenz oder inkompatible Plattform freigeben. Rückweg: letzte funktionierende Version und kompatibles Speicherformat, bei Formatwechsel Migration mit Backup. Alternativen nur gegen identische Fixtures und Messziele bewerten. Keine Versionsnummer ohne tatsächliche Prüfung erfinden.
