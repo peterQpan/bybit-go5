@@ -13,6 +13,16 @@
 
 **WHY go-Direktive 1.26 im Modul:** Der Treiber hebt die Modul-`go`-Direktive an (`go get` hat `go 1.21` → `1.26.0` angehoben). Root-Modul (`go 1.19`) bleibt unberührt.
 
+## Dependency-Gate: Parquet-Writer (A3, gemessen 2026-12-25)
+
+| Feld | Entscheidung / Messwert |
+|---|---|
+| Writer | `github.com/parquet-go/parquet-go v0.34.1` (rein Go) |
+| Nachweis | Minimaler Build: Schreiben + Lesen von 2 Zeilen, `PAR1`-Magic, Roundtrip exakt; Offline-Build aus Cache grün |
+| Lizenz | Apache-2.0 (LICENSE-Datei im Modul gelesen); 20 transitive Module im Gate-Modul |
+| Schema | `DECIMAL(38,18)` über `[16]byte`; Skala-/Präzisionsüberlauf = Fehler (Mapping gesperrt), nie Rundung (`parquet.go`, `TestDecimal128OverflowLockedNotRounded`) |
+| Rückweg | Letzte funktionierende Version; Format ist Parquet-Standarddatei, lesbar ohne diesen Writer |
+
 ## Vertrag (02 F6)
 
 - Zustandsautomat `RESERVED → RECEIVING → SEALED → RAW_COMMITTED → STAGED

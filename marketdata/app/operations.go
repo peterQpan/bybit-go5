@@ -29,9 +29,9 @@ func operationCatalog() []Operation {
 	ops := []Operation{
 		{ID: "capabilities_list", Right: "read", Package: "A1", Implemented: true, Request: join(
 			optStr("providerId"), optStr("market"), optStr("family"), page)},
-		{ID: "instruments_list", Right: "read", Package: "A3", Request: join(
+		{ID: "instruments_list", Right: "read", Package: "A3", Implemented: true, Request: join(
 			reqStr("capabilityId"), reqStr("discoveryVersion"), optStr("search"), page)},
-		{ID: "fields_list", Right: "read", Package: "A5", Request: join(
+		{ID: "fields_list", Right: "read", Package: "A3", Implemented: true, Request: join(
 			reqStr("capabilityId"), optStr("discoveryVersion"), optStr("snapshotId"), optStr("seriesId"), page)},
 		{ID: "coverage_get", Right: "read", Package: "A3", Request: join(
 			seriesIDs, rangeReq, reqStr("discoveryVersion"), optStr("snapshotId"))},

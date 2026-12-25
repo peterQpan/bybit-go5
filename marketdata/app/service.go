@@ -13,7 +13,8 @@ type Service struct {
 	Clock        Clock
 	Generation   int64
 	NewRequestID func() string
-	Catalog      CatalogPort // optional A2 read port; nil fails catalog ops closed
+	Catalog      CatalogPort  // optional A2 read port; nil fails catalog ops closed
+	Provider     ProviderPort // optional A3 provider port; nil fails provider ops closed
 }
 
 func NewService(clock Clock) *Service {
@@ -76,6 +77,13 @@ func (s *Service) Dispatch(req Request) (Envelope, *domain.AppError) {
 	switch op.ID {
 	case "capabilities_list":
 		env.Result = s.capabilities(req.Actor)
+		return env, nil
+	case "instruments_list", "fields_list":
+		res, aerr := s.handleProvider(op, req.Params)
+		if aerr != nil {
+			return env, withReqID(aerr, reqID)
+		}
+		env.Result = res
 		return env, nil
 	case "catalog_list", "artifact_get", "storage_get", "lineage_get":
 		res, aerr := s.handleCatalog(op, req.Params)
