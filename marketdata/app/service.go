@@ -2,6 +2,7 @@ package app
 
 import (
 	"io"
+	"time"
 
 	"github.com/DawnKosmos/bybit-go5/marketdata/compute"
 	"github.com/DawnKosmos/bybit-go5/marketdata/domain"
@@ -28,7 +29,11 @@ type Service struct {
 	Recipes       RecipeStore     // optional A6; nil fails recipe ops closed
 	ParquetWriter func(w io.Writer, bars []domain.Bar) error
 	// MLWriter writes ML examples as Parquet (A6); nil disables ml mode.
-	MLWriter func(w io.Writer, examples []compute.MLExample) error
+	MLWriter      func(w io.Writer, examples []compute.MLExample) error
+	Audit         AuditPort                                                     // optional A7; nil skips append-only audit
+	DeletePlans   DeletePlanPort                                                // optional A7; nil fails delete ops closed
+	Maintenance   MaintenancePort                                               // optional A7; nil fails maintenance_report closed
+	OperatorCheck func(operatorID, planID, planHash string, now time.Time) bool // 09 R3: independent operator channel
 }
 
 func NewService(clock Clock) *Service {
@@ -58,7 +63,30 @@ type CapabilityItem struct {
 
 // Dispatch executes one request through: lookup -> schema -> rights ->
 // handler. The request ID is always server-generated when absent.
+// Dispatch records an append-only audit entry for every request after
+// the gate decision (07/E7). WHY wrapper: no handler can bypass audit
+// on an early return; request params are never persisted.
 func (s *Service) Dispatch(req Request) (Envelope, *domain.AppError) {
+	env, aerr := s.dispatchInner(req)
+	if s.Audit != nil {
+		op := ""
+		right := ""
+		if o, ok := s.Registry.Get(req.OperationID); ok {
+			op, right = o.ID, o.Right
+		}
+		outcome, code := "OK", ""
+		if aerr != nil {
+			outcome, code = "FAIL", string(aerr.Code)
+		}
+		_ = s.Audit.AppendAudit(AuditEntry{
+			Timestamp: env.Timestamp, RequestID: env.RequestID, ActorID: req.Actor.ID,
+			OperationID: op, Outcome: outcome, ErrorCode: code, Right: right,
+		})
+	}
+	return env, aerr
+}
+
+func (s *Service) dispatchInner(req Request) (Envelope, *domain.AppError) {
 	reqID := req.RequestID
 	if reqID == "" {
 		reqID = s.NewRequestID()
@@ -183,79 +211,9 @@ func (s *Service) Dispatch(req Request) (Envelope, *domain.AppError) {
 		}
 		env.Result = res
 		return env, nil
-	case "export_preview":
-		res, aerr := s.handleExportPreview(req.Actor, req.Params)
-		if aerr != nil {
-			return env, withReqID(aerr, reqID)
-		}
-		env.Result = res
-		return env, nil
-	case "export_start":
-		res, aerr := s.handleExportStart(req.Actor, req.Params)
-		if aerr != nil {
-			return env, withReqID(aerr, reqID)
-		}
-		env.Result = res
-		return env, nil
-	case "fetch_plan":
-		res, aerr := s.handleFetchPlan(req.Actor, req.Params)
-		if aerr != nil {
-			return env, withReqID(aerr, reqID)
-		}
-		env.Result = res
-		return env, nil
-	case "fetch_start":
-		res, aerr := s.handleFetchStart(req.Actor, req.Params)
-		if aerr != nil {
-			return env, withReqID(aerr, reqID)
-		}
-		env.Result = res
-		return env, nil
-	case "jobs_list":
-		res, aerr := s.handleJobsList(req.Actor, req.Params)
-		if aerr != nil {
-			return env, withReqID(aerr, reqID)
-		}
-		env.Result = res
-		return env, nil
-	case "job_get":
-		res, aerr := s.handleJobGet(req.Actor, req.Params)
-		if aerr != nil {
-			return env, withReqID(aerr, reqID)
-		}
-		env.Result = res
-		return env, nil
-	case "job_pause", "job_resume", "job_cancel":
-		res, aerr := s.handleJobControl(req.Actor, op, req.Params)
-		if aerr != nil {
-			return env, withReqID(aerr, reqID)
-		}
-		env.Result = res
-		return env, nil
-	case "discovery_refresh", "availability_probe":
-		res, aerr := s.handleProbeStart(req.Actor, op, req.Params)
-		if aerr != nil {
-			return env, withReqID(aerr, reqID)
-		}
-		env.Result = res
-		return env, nil
-	case "capabilities_list":
-		env.Result = s.capabilities(req.Actor)
-		return env, nil
-	case "instruments_list", "fields_list":
-		res, aerr := s.handleProvider(op, req.Params)
-		if aerr != nil {
-			return env, withReqID(aerr, reqID)
-		}
-		env.Result = res
-		return env, nil
-	case "catalog_list", "artifact_get", "storage_get", "lineage_get":
-		res, aerr := s.handleCatalog(op, req.Params)
-		if aerr != nil {
-			return env, withReqID(aerr, reqID)
-		}
-		env.Result = res
-		return env, nil
+	}
+	if handled, out, aerr := s.dispatchA7(env, reqID, op, req.Actor, req.Params); handled {
+		return out, aerr
 	}
 	return env, withReqID(domain.Unavailable(op.ID), reqID)
 }

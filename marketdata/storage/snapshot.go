@@ -109,14 +109,17 @@ func (s *Store) SnapshotBars(snapshotID, seriesID string, r domain.Range) ([]dom
 	}
 	var out []domain.Bar
 	for _, h := range entries {
+		// E7 fail-closed: every manifest entry must exist and match its
+		// SHA-256; missing/corrupted objects block coverage instead of
+		// being silently skipped as "other series" (02 step 4).
+		data, err := s.readVerified(h)
+		if err != nil {
+			return nil, err
+		}
 		var owner string
 		qerr := s.DB.QueryRow(`SELECT series_id FROM bar_objects WHERE hash=?`, h).Scan(&owner)
 		if qerr != nil || owner != seriesID {
 			continue // raw entry or other series: not part of this read
-		}
-		data, err := os.ReadFile(s.CASPath(h))
-		if err != nil {
-			return nil, err
 		}
 		bars, err := ReadBarsParquet(bytes.NewReader(data), int64(len(data)))
 		if err != nil {
@@ -144,13 +147,13 @@ func (s *Store) RawFields(snapshotID string) ([]app.FieldInfo, error) {
 	}
 	types := map[string]map[string]bool{}
 	for _, h := range entries {
+		data, err := s.readVerified(h)
+		if err != nil {
+			return nil, err
+		}
 		var owner string
 		if qerr := s.DB.QueryRow(`SELECT series_id FROM bar_objects WHERE hash=?`, h).Scan(&owner); qerr == nil {
 			continue // parquet entry, not raw payload
-		}
-		data, err := os.ReadFile(s.CASPath(h))
-		if err != nil {
-			return nil, err
 		}
 		var v any
 		if err := json.Unmarshal(data, &v); err != nil {
@@ -178,6 +181,19 @@ func (s *Store) RawFields(snapshotID string) ([]app.FieldInfo, error) {
 		})
 	}
 	return out, nil
+}
+
+// readVerified enforces the CAS integrity contract (02/E7): missing or
+// corrupted manifest objects block reads rather than understating coverage.
+func (s *Store) readVerified(hash string) ([]byte, error) {
+	data, err := os.ReadFile(s.CASPath(hash))
+	if err != nil {
+		return nil, fmt.Errorf("manifest object %s missing: %w", hash, err)
+	}
+	if got := HashBytes(data); got != hash {
+		return nil, fmt.Errorf("manifest object %s hash mismatch (got %s)", hash, got)
+	}
+	return data, nil
 }
 
 func escapeSeg(s string) string {

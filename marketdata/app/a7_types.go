@@ -1,0 +1,89 @@
+package app
+
+import (
+	"time"
+
+	"github.com/DawnKosmos/bybit-go5/marketdata/domain"
+)
+
+// A7 persistence ports (audit, deletion, maintenance). WHY ports:
+// app stays independent of SQLite (01 boundary).
+
+type AuditEntry struct {
+	Timestamp   string `json:"timestamp"`
+	RequestID   string `json:"requestId"`
+	ActorID     string `json:"actorId"`
+	OperationID string `json:"operationId"`
+	Outcome     string `json:"outcome"`
+	ErrorCode   string `json:"errorCode,omitempty"`
+	Right       string `json:"right,omitempty"`
+}
+
+type AuditFilter struct {
+	ActorID     string
+	OperationID string
+	Start       time.Time
+	End         time.Time
+	Limit       int
+	Offset      int
+}
+
+type AuditPort interface {
+	AppendAudit(e AuditEntry) error
+	AuditList(f AuditFilter) ([]AuditEntry, error)
+}
+
+type DeletePlan struct {
+	ID           string         `json:"planId"`
+	ActorID      string         `json:"actorId"`
+	PlanHash     string         `json:"planHash"`
+	ObjectIDs    []string       `json:"objectIds"`
+	Children     []string       `json:"children"`
+	Pins         []string       `json:"pins"`
+	Blocked      []string       `json:"blocked"`
+	ExpectedVers map[string]int `json:"expectedVersions"`
+	LogicalBytes int64          `json:"logicalBytes"`
+	Freeable     int64          `json:"freeableBytes"`
+	ExpiresAt    time.Time      `json:"expiresAt"`
+	// OperatorChannelRequired records the 09 R3 separation invariant.
+	OperatorChannelRequired bool `json:"operatorChannelRequired"`
+}
+
+type DeletePlanPort interface {
+	SaveDeletePlan(p DeletePlan) error
+	GetDeletePlan(id string) (DeletePlan, bool, error)
+	IssueOperatorApproval(approvalID, planID, planHash, operatorID, actorID string, ttl time.Duration) error
+	ConsumeApproval(approvalID, planID, planHash, actorID string) (string, error)
+	AppendDeleteJournal(id, planID, actorID, approvalID, objectIDs, state string) error
+	TombstoneObject(hash string) error
+	RemoveUnreferencedCAS(hash string) error
+	ChildrenOf(id string) ([]string, error)
+	ActivePins(snapshotID string) ([]string, error)
+	PinsForObject(hash string) ([]string, error)
+	ObjectBytes(hash string) (int64, error)
+}
+
+type MaintenanceReport struct {
+	ID             string   `json:"reportId"`
+	CapabilityID   string   `json:"capabilityId"`
+	EvidenceIDs    []string `json:"evidenceIds"`
+	Classification string   `json:"classification"`
+	Description    string   `json:"description"`
+	ActorID        string   `json:"actorId"`
+	IdempotencyKey string   `json:"-"`
+	CreatedAt      string   `json:"createdAt"`
+}
+
+type MaintenancePort interface {
+	SaveMaintenanceReport(r MaintenanceReport) error
+	MaintenanceReports(capabilityID string) ([]MaintenanceReport, error)
+}
+
+type CoverageInterval struct {
+	SeriesID string         `json:"seriesId"`
+	Window   domain.Range   `json:"window"`
+	Gaps     []domain.Range `json:"gaps"`
+	Evidence []string       `json:"evidenceIds"`
+	Local    bool           `json:"local"`
+	Remote   string         `json:"remoteStatus"` // NOT_RUN: no online probe in plan/start (03)
+}

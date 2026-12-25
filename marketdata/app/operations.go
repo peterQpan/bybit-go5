@@ -33,7 +33,7 @@ func operationCatalog() []Operation {
 			reqStr("capabilityId"), reqStr("discoveryVersion"), optStr("search"), page)},
 		{ID: "fields_list", Right: "read", Package: "A3", Implemented: true, Request: join(
 			reqStr("capabilityId"), optStr("discoveryVersion"), optStr("snapshotId"), optStr("seriesId"), page)},
-		{ID: "coverage_get", Right: "read", Package: "A3", Request: join(
+		{ID: "coverage_get", Right: "read", Implemented: true, Package: "A3", Request: join(
 			seriesIDs, rangeReq, reqStr("discoveryVersion"), optStr("snapshotId"))},
 		{ID: "catalog_list", Right: "read", Package: "A2", Implemented: true, Request: join(
 			optStr("snapshotId"), optStr("objectKind"), optStr("seriesId"), page)},
@@ -82,16 +82,16 @@ func operationCatalog() []Operation {
 			reqStr("planId"), reqStr("planHash"), idem)},
 		{ID: "artifact_get", Right: "read", Package: "A5", Implemented: true, Request: join(reqStr("artifactId"))},
 		{ID: "storage_get", Right: "read", Package: "A2", Implemented: true, Request: join(optStr("objectKind"), page)},
-		{ID: "delete_preview", Right: "plan", Package: "A2", Request: join(
+		{ID: "delete_preview", Right: "plan", Implemented: true, Package: "A2", Request: join(
 			FieldSpec{Name: "objectIds", Type: "array", Required: true, MinItems: 1, MaxItems: 100},
 			reqArr("expectedVersions"))},
-		{ID: "delete_confirm", Right: "delete", Package: "A7", Request: join(
+		{ID: "delete_confirm", Right: "delete", Implemented: true, Package: "A7", Request: join(
 			reqStr("planId"), reqStr("planHash"), reqStr("approvalId"), idem)},
-		{ID: "maintenance_get", Right: "diagnose", Package: "A3", Request: join(
+		{ID: "maintenance_get", Right: "diagnose", Implemented: true, Package: "A3", Request: join(
 			reqStr("capabilityId"), page)},
-		{ID: "audit_list", Right: "diagnose", Package: "A7", Request: join(
-			optStr("actorId"), optStr("operationId"), rangeReq, page)},
-		{ID: "maintenance_report", Right: "report", Package: "A3", Request: join(
+		{ID: "audit_list", Right: "diagnose", Implemented: true, Package: "A7", Request: join(
+			optStr("actorId"), optStr("operationId"), optObj("range"), page)},
+		{ID: "maintenance_report", Right: "report", Implemented: true, Package: "A3", Request: join(
 			reqStr("capabilityId"),
 			FieldSpec{Name: "evidenceIds", Type: "array", Required: true, MinItems: 1, MaxItems: 20},
 			enumField("classification", "provider", "access", "limit", "transient", "gap", "parser", "discovery", "unknown"),
