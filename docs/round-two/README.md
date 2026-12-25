@@ -23,7 +23,7 @@ Das erste nutzbare Ergebnis ist eine lokale historische Datenlinie für öffentl
 2. Bei einem ausdrücklichen Gesamtauftrag mit A0 aus 06 beginnen und entlang der Paketgates nach 09 fortfahren; keine erneute Einzelbeauftragung innerhalb des freigegebenen Umfangs erforderlich. Bei Teilauftrag Voraussetzungen nachweisen. Nur den beauftragten Umfang bearbeiten. Bestehende Änderungen respektieren. Keine unabhängigen Reparaturen.
 3. Pro Paket zuerst den kleinsten fehlschlagenden Akzeptanzfall festhalten, dann den durchgängigen Pfad bauen und Negativfälle prüfen. Abhängigkeiten ausschließlich über die benannten Grenzen führen. Jede neue Fähigkeit braucht Registereintrag, Test, Rechteentscheidung und sichtbaren Prüfstand.
 4. Vor Übergabe getrennt je Modul Build, vet, ausschließlich positiv geprüfte Offline-Tests gemäß 09 (kein pauschaler Root-Testlauf) und bei Nebenläufigkeit Race-Prüfung auswerten. Bei Webänderungen zusätzlich Typprüfung, Produktionsbuild, Komponenten- und Browserablauf. Fehlende Voraussetzungen benennen. Ausgangsfehler von Regressionen trennen.
-5. Abschlussbericht mit Paket, geändertem Umfang, Testbelegen, offenen Grenzen und nächstem zulässigem Paket. Bei Widerspruch mit Datenverlust, Vertragsbruch, Kosten oder erweiterten Rechten betroffenen Pfad stoppen und Entscheidung einholen. Ein Vorschlag im Plan ist keine Freigabe.
+5. Bei Widerspruch mit Datenverlust, Vertragsbruch, Kosten oder erweiterten Rechten betroffenen Pfad stoppen und Entscheidung einholen. Ein Vorschlag im Plan ist keine Freigabe.
 
 ## Was aus Round one wo geprüft wird
 
