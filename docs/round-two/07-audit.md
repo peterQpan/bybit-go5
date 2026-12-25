@@ -106,3 +106,7 @@ Die ursprünglichen Befunde oben bleiben als historische Auditspur erhalten. Die
 | F13 | 01 Dependency-Gate; 05 Messung; 06 Matrix | Paket-Builds, Lizenzentscheidung und A8 Messbericht |
 
 Alle 13 Befunde sind planerisch adressiert. Die konkreten maschinenlesbaren Schemas, versionsgebundenen Dependency-Entscheidungen, Fixture-Ergebnisse und Providerbelege entstehen erst in den zugeordneten Umsetzungspaketen; sie werden nicht als bereits geliefert behauptet. Externe CSV-Verbraucher, zugelassene Live-Proben und Zielplattformnachweise können weiterhin blockieren. E1/E2/E4/E8 enthalten in 06 eine trockene Soll-Simulation. Keine Implementierungsfreigabe durch diesen Planungscommit.
+
+## Aktualisierung nach Maintainer-Preflight
+
+Das frühere Urteil zur Übergabereife beschreibt den damaligen Stand. Die fachliche Auflösung in [09](09-handoff-contract.md) definiert verbleibende Entscheidungen und sichere A0-Gates; ein ausdrücklich erteilter Gesamtauftrag kann innerhalb seines Umfangs entlang dieser Gates fortfahren. Test-, Live-, Dependency- und Verbrauchernachweise bleiben echte Umsetzungsergebnisse, keine behaupteten Planergebnisse.
