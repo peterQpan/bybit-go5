@@ -1,0 +1,198 @@
+package app
+
+import (
+	"crypto/sha256"
+	"encoding/hex"
+	"fmt"
+	"sort"
+	"time"
+
+	"github.com/DawnKosmos/bybit-go5/marketdata/domain"
+)
+
+// WHY 15 Minuten: Planablauf ist im Vertrag fixiert (03). Ein abgelaufener
+// Plan wird beim Start mit EXPIRED abgelehnt, nie still verlaengert.
+const PlanTTL = 15 * time.Minute
+
+// EstimatedBytesPerRow is the planner's size forecast constant.
+// WHY: forecasts carry uncertainty (03); the hard budget is enforced at
+// booking time against the estimate, and unknown sizes count conservatively.
+const EstimatedBytesPerRow = 160
+
+const PageMinutes = 200 // provider page size used by forecasts (A3 adapter)
+
+type Budget struct {
+	MaxRequests   int64 `json:"maxRequests"`
+	MaxBytes      int64 `json:"maxBytes"`
+	MaxDurationMs int64 `json:"maxDurationMs"`
+}
+
+type SeriesPlan struct {
+	SeriesID   string         `json:"seriesId"`
+	Symbol     string         `json:"symbol,omitempty"`
+	Reusable   []domain.Range `json:"reusable,omitempty"`
+	Missing    []domain.Range `json:"missing,omitempty"`
+	Unclear    []domain.Range `json:"unclear,omitempty"`
+	Fetch      []domain.Range `json:"fetch,omitempty"`
+	Observed   int            `json:"observed"`
+	Expected   int            `json:"expected"`
+	Duplicates int            `json:"duplicates"`
+}
+
+type Plan struct {
+	ID               string       `json:"planId"`
+	ActorID          string       `json:"actorId"`
+	Mode             string       `json:"mode"`
+	DiscoveryVersion string       `json:"discoveryVersion"`
+	SnapshotID       string       `json:"snapshotId,omitempty"`
+	Range            domain.Range `json:"range"`
+	Budget           Budget       `json:"budget"`
+	Series           []SeriesPlan `json:"series"`
+	Reason           string       `json:"reason,omitempty"`
+	EstRequests      int64        `json:"estimatedRequests"`
+	EstRows          int64        `json:"estimatedRows"`
+	EstBytes         int64        `json:"estimatedBytes"`
+	Feasible         bool         `json:"feasible"`
+	Warnings         []string     `json:"warnings,omitempty"`
+	Hash             string       `json:"planHash"`
+	CreatedAt        time.Time    `json:"createdAt"`
+	ExpiresAt        time.Time    `json:"expiresAt"`
+}
+
+type PlanInput struct {
+	SeriesIDs        []string
+	Range            domain.Range
+	DiscoveryVersion string
+	SnapshotID       string
+	Mode             string // history|backfill|live|revalidate
+	Budget           Budget
+	Reason           string
+}
+
+// CoveragePort supplies the evidence the planner binds (03:=no online
+// probe during planning; existing evidence only).
+type CoveragePort interface {
+	FinalBarTimes(seriesID string, r domain.Range) ([]time.Time, error)
+	ListingStart(seriesID string) (time.Time, bool)
+	InstrumentSymbol(seriesID string) (string, bool)
+}
+
+type Planner struct {
+	Coverage CoveragePort
+	Clock    Clock
+}
+
+func minuteRanges(times []time.Time) []domain.Range {
+	if len(times) == 0 {
+		return nil
+	}
+	sort.Slice(times, func(i, j int) bool { return times[i].Before(times[j]) })
+	var out []domain.Range
+	start, prev := times[0], times[0]
+	for _, t := range times[1:] {
+		if t.Equal(prev.Add(time.Minute)) {
+			prev = t
+			continue
+		}
+		out = append(out, domain.Range{Start: start, End: prev.Add(time.Minute)})
+		start, prev = t, t
+	}
+	return append(out, domain.Range{Start: start, End: prev.Add(time.Minute)})
+}
+
+// MakePlan binds actor, evidence versions, resolved intervals per series
+// and hard budgets into a hashed plan (03 "Planung").
+func (p *Planner) MakePlan(actor Actor, in PlanInput) (Plan, *domain.AppError) {
+	if err := in.Range.Validate(); err != nil {
+		return Plan{}, err.(*domain.AppError)
+	}
+	if in.Mode == "revalidate" && in.Reason == "" {
+		return Plan{}, domain.InvalidInput("reason", "revalidate requires an explicit reason")
+	}
+	if in.Mode == "live" && in.Budget.MaxDurationMs <= 0 {
+		return Plan{}, domain.InvalidInput("budget", "live mode requires a positive runtime budget (maxDurationMs)")
+	}
+	if in.Budget.MaxRequests <= 0 || in.Budget.MaxBytes <= 0 {
+		return Plan{}, domain.InvalidInput("budget", "budget maxRequests and maxBytes must be positive")
+	}
+	if len(in.SeriesIDs) == 0 || len(in.SeriesIDs) > 20 {
+		return Plan{}, domain.InvalidInput("seriesIds", "1-20 series required")
+	}
+	now := p.Clock.Now()
+	plan := Plan{
+		ID:               domain.NewID("plan"),
+		ActorID:          actor.ID,
+		Mode:             in.Mode,
+		DiscoveryVersion: in.DiscoveryVersion,
+		SnapshotID:       in.SnapshotID,
+		Range:            in.Range,
+		Budget:           in.Budget,
+		Reason:           in.Reason,
+		CreatedAt:        now,
+		ExpiresAt:        now.Add(PlanTTL),
+		Feasible:         true,
+	}
+	for _, sid := range in.SeriesIDs {
+		sp := SeriesPlan{SeriesID: sid}
+		if sym, ok := p.Coverage.InstrumentSymbol(sid); ok {
+			sp.Symbol = sym
+		}
+		listing, known := p.Coverage.ListingStart(sid)
+		times, err := p.Coverage.FinalBarTimes(sid, in.Range)
+		if err != nil {
+			return Plan{}, &domain.AppError{Code: domain.ErrStorageBlocked, Message: err.Error(), Retryable: true}
+		}
+		rep := domain.CheckSlots(in.Range, listing, time.Time{}, times)
+		sp.Expected, sp.Observed, sp.Duplicates = rep.Expected, rep.Observed, rep.Duplicates
+		sp.Reusable = minuteRanges(times)
+		switch {
+		case !known:
+			sp.Unclear = []domain.Range{in.Range}
+			plan.Warnings = append(plan.Warnings, fmt.Sprintf("series %s: listing epoch unknown, interval unclear (probe offered, not auto-fetched)", sid))
+		case in.Mode == "revalidate":
+			sp.Fetch = []domain.Range{in.Range}
+		default:
+			sp.Missing = rep.Gaps
+			sp.Fetch = rep.Gaps
+		}
+		var minutes int64
+		for _, fr := range sp.Fetch {
+			m := int64(fr.End.Sub(fr.Start) / time.Minute)
+			minutes += m
+			plan.EstRequests += (m + PageMinutes - 1) / PageMinutes
+		}
+		plan.EstRows += minutes
+		plan.Series = append(plan.Series, sp)
+	}
+	plan.EstBytes = plan.EstRows * EstimatedBytesPerRow
+	if plan.EstRequests > in.Budget.MaxRequests || plan.EstBytes > in.Budget.MaxBytes {
+		plan.Feasible = false
+		plan.Warnings = append(plan.Warnings, "forecast exceeds hard budget (LIMIT at start; split the range)")
+	}
+	plan.Hash = planHash(plan)
+	return plan, nil
+}
+
+// planHash covers the bound content (03): actor, mode, range, budgets,
+// evidence versions and resolved intervals. Runtime fields (expiry, IDs
+// of execution) are excluded so a replayed start binds the same content.
+func planHash(p Plan) string {
+	h := sha256.New()
+	fmt.Fprintf(h, "%s|%s|%s|%s|%s|%d|%d|%d|%s|%s\n", p.ActorID, p.Mode, p.DiscoveryVersion, p.SnapshotID,
+		domain.FormatUTC(p.Range.Start), p.Budget.MaxRequests, p.Budget.MaxBytes, p.Budget.MaxDurationMs,
+		domain.FormatUTC(p.Range.End), p.Reason)
+	for _, sp := range p.Series {
+		fmt.Fprintf(h, "%s:%v|%v|%v\n", sp.SeriesID, sp.Fetch, sp.Missing, sp.Unclear)
+	}
+	return hex.EncodeToString(h.Sum(nil))
+}
+
+// PayloadHash canonicalises start params for idempotency comparison.
+func PayloadHash(operation string, parts ...string) string {
+	h := sha256.New()
+	fmt.Fprintf(h, "%s|", operation)
+	for _, p := range parts {
+		fmt.Fprintf(h, "%s|", p)
+	}
+	return hex.EncodeToString(h.Sum(nil))
+}

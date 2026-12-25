@@ -89,6 +89,28 @@ CREATE TABLE IF NOT EXISTS pins(
 	PRIMARY KEY(snapshot_id, owner));
 CREATE TABLE IF NOT EXISTS quarantine(
 	id TEXT PRIMARY KEY, reason TEXT NOT NULL, at TEXT NOT NULL);
+CREATE TABLE IF NOT EXISTS plans(
+	plan_id TEXT PRIMARY KEY, actor_id TEXT NOT NULL, payload TEXT NOT NULL,
+	plan_hash TEXT NOT NULL, expires_at TEXT NOT NULL, created_at TEXT NOT NULL);
+CREATE TABLE IF NOT EXISTS jobs(
+	job_id TEXT PRIMARY KEY, actor_id TEXT NOT NULL, kind TEXT NOT NULL, state TEXT NOT NULL,
+	version INTEGER NOT NULL DEFAULT 1, plan_id TEXT NOT NULL DEFAULT '', payload TEXT NOT NULL DEFAULT '{}',
+	budget_requests INTEGER NOT NULL DEFAULT 0, budget_bytes INTEGER NOT NULL DEFAULT 0,
+	used_requests INTEGER NOT NULL DEFAULT 0, used_bytes INTEGER NOT NULL DEFAULT 0,
+	retries INTEGER NOT NULL DEFAULT 0, checkpoint TEXT NOT NULL DEFAULT '',
+	error TEXT NOT NULL DEFAULT '', provider_id TEXT NOT NULL DEFAULT '',
+	created_at TEXT NOT NULL, updated_at TEXT NOT NULL);
+CREATE TABLE IF NOT EXISTS idempotency(
+	actor_id TEXT NOT NULL, operation TEXT NOT NULL, idem_key TEXT NOT NULL,
+	payload_hash TEXT NOT NULL, job_id TEXT NOT NULL, created_at TEXT NOT NULL,
+	PRIMARY KEY(actor_id, operation, idem_key));
+CREATE TABLE IF NOT EXISTS reservations(
+	series_id TEXT NOT NULL, utc_day TEXT NOT NULL, job_id TEXT NOT NULL,
+	PRIMARY KEY(series_id, utc_day));
+CREATE TABLE IF NOT EXISTS instruments(
+	series_id TEXT PRIMARY KEY, symbol TEXT NOT NULL, listing_start_ms INTEGER NOT NULL);
+CREATE TABLE IF NOT EXISTS bar_objects(
+	hash TEXT PRIMARY KEY, series_id TEXT NOT NULL, start_ms INTEGER NOT NULL, end_ms INTEGER NOT NULL);
 `
 
 func (s *Store) migrate() error {

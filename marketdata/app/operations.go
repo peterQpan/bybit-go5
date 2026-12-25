@@ -39,21 +39,21 @@ func operationCatalog() []Operation {
 			optStr("snapshotId"), optStr("objectKind"), optStr("seriesId"), page)},
 		{ID: "lineage_get", Right: "read", Package: "A2", Implemented: true, Request: join(
 			reqStr("artifactId"), enumField("direction", "parents", "children"), page)},
-		{ID: "discovery_refresh", Right: "probe", Package: "A3", Request: join(
+		{ID: "discovery_refresh", Right: "probe", Package: "A4", Implemented: true, Request: join(
 			reqStr("providerId"), budget, idem)},
-		{ID: "availability_probe", Right: "probe", Package: "A3", Request: join(
+		{ID: "availability_probe", Right: "probe", Package: "A4", Implemented: true, Request: join(
 			reqStr("capabilityId"), reqStr("instrumentId"), reqStr("discoveryVersion"), rangeReq, budget, idem)},
-		{ID: "fetch_plan", Right: "plan", Package: "A4", Request: join(
+		{ID: "fetch_plan", Right: "plan", Package: "A4", Implemented: true, Request: join(
 			seriesIDs, rangeReq, reqStr("discoveryVersion"), optStr("snapshotId"),
 			enumField("mode", "history", "backfill", "live", "revalidate"), budget, optStr("reason"))},
-		{ID: "fetch_start", Right: "fetch", Package: "A4", Request: join(
+		{ID: "fetch_start", Right: "fetch", Package: "A4", Implemented: true, Request: join(
 			reqStr("planId"), reqStr("planHash"), idem)},
-		{ID: "jobs_list", Right: "read", Package: "A4", Request: join(
+		{ID: "jobs_list", Right: "read", Package: "A4", Implemented: true, Request: join(
 			optStr("state"), optStr("providerId"), page)},
-		{ID: "job_get", Right: "read", Package: "A4", Request: join(reqStr("jobId"))},
-		{ID: "job_pause", Right: "control", Package: "A4", Request: jobControl()},
-		{ID: "job_resume", Right: "control", Package: "A4", Request: jobControl()},
-		{ID: "job_cancel", Right: "control", Package: "A4", Request: jobControl()},
+		{ID: "job_get", Right: "read", Package: "A4", Implemented: true, Request: join(reqStr("jobId"))},
+		{ID: "job_pause", Right: "control", Package: "A4", Implemented: true, Request: jobControl()},
+		{ID: "job_resume", Right: "control", Package: "A4", Implemented: true, Request: jobControl()},
+		{ID: "job_cancel", Right: "control", Package: "A4", Implemented: true, Request: jobControl()},
 		{ID: "quality_get", Right: "read", Package: "A5", Request: analysisBase()},
 		{ID: "profile_get", Right: "read", Package: "A6", Request: analysisBase()},
 		{ID: "compare_get", Right: "read", Package: "A6", Request: join(

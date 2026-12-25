@@ -15,6 +15,9 @@ type Service struct {
 	NewRequestID func() string
 	Catalog      CatalogPort  // optional A2 read port; nil fails catalog ops closed
 	Provider     ProviderPort // optional A3 provider port; nil fails provider ops closed
+	Jobs         JobStore     // optional A4 persistence; nil fails job ops closed
+	Coverage     CoveragePort // planner evidence source (A4)
+	Worker       *Worker      // optional A4 execution engine
 }
 
 func NewService(clock Clock) *Service {
@@ -75,6 +78,48 @@ func (s *Service) Dispatch(req Request) (Envelope, *domain.AppError) {
 		return env, withReqID(domain.Unavailable(op.ID), reqID)
 	}
 	switch op.ID {
+	case "fetch_plan":
+		res, aerr := s.handleFetchPlan(req.Actor, req.Params)
+		if aerr != nil {
+			return env, withReqID(aerr, reqID)
+		}
+		env.Result = res
+		return env, nil
+	case "fetch_start":
+		res, aerr := s.handleFetchStart(req.Actor, req.Params)
+		if aerr != nil {
+			return env, withReqID(aerr, reqID)
+		}
+		env.Result = res
+		return env, nil
+	case "jobs_list":
+		res, aerr := s.handleJobsList(req.Actor, req.Params)
+		if aerr != nil {
+			return env, withReqID(aerr, reqID)
+		}
+		env.Result = res
+		return env, nil
+	case "job_get":
+		res, aerr := s.handleJobGet(req.Actor, req.Params)
+		if aerr != nil {
+			return env, withReqID(aerr, reqID)
+		}
+		env.Result = res
+		return env, nil
+	case "job_pause", "job_resume", "job_cancel":
+		res, aerr := s.handleJobControl(req.Actor, op, req.Params)
+		if aerr != nil {
+			return env, withReqID(aerr, reqID)
+		}
+		env.Result = res
+		return env, nil
+	case "discovery_refresh", "availability_probe":
+		res, aerr := s.handleProbeStart(req.Actor, op, req.Params)
+		if aerr != nil {
+			return env, withReqID(aerr, reqID)
+		}
+		env.Result = res
+		return env, nil
 	case "capabilities_list":
 		env.Result = s.capabilities(req.Actor)
 		return env, nil
