@@ -12,14 +12,16 @@ Das erste nutzbare Ergebnis ist eine lokale historische Datenlinie für öffentl
 - [04 · Qualität, Analyse und Datenprodukte](04-analyse.md)
 - [05 · Dashboard als lokale Arbeitsfläche](05-dashboard.md)
 - [06 · Umsetzung in prüfbaren Arbeitspaketen](06-umsetzung.md)
-- [08 · Maintainer-Ergebnis zum Planstand](08-maintainer-result.md) — A0-Preflightbefunde und planseitige Offenheiten; kein Implementierungsauftrag
+- [07 · Audit und Auflösung](07-audit.md)
+- [08 · Maintainer-Ergebnis zum Planstand](08-maintainer-result.md) — historische Preflightbefunde
+- [09 · Verbindliche Übergabe- und Entscheidungsverträge](09-handoff-contract.md) — normative Auflösung von 08; bei verkürzten älteren Aussagen gilt diese Präzisierung.
 
 ## Erster Arbeitsauftrag nach gesonderter Beauftragung
 
 1. Auftrag, erlaubten Branch, Ausführungsumgebung, Paketnummer und Netzfreigabe prüfen. Ohne Freigabe nur lokale Fixtures. Keine echten Providerabrufe aus Tests oder beim Start. Keine Schlüssel, Konten, kostenpflichtigen Dienste oder Handelsaktionen verwenden.
-2. Bei einem Gesamtauftrag mit A0 aus 06 beginnen. Bei Teilauftrag Voraussetzungen nachweisen. Nur den beauftragten Umfang bearbeiten. Bestehende Änderungen respektieren. Keine unabhängigen Reparaturen.
+2. Bei einem ausdrücklichen Gesamtauftrag mit A0 aus 06 beginnen und entlang der Paketgates nach 09 fortfahren; keine erneute Einzelbeauftragung innerhalb des freigegebenen Umfangs erforderlich. Bei Teilauftrag Voraussetzungen nachweisen. Nur den beauftragten Umfang bearbeiten. Bestehende Änderungen respektieren. Keine unabhängigen Reparaturen.
 3. Pro Paket zuerst den kleinsten fehlschlagenden Akzeptanzfall festhalten, dann den durchgängigen Pfad bauen und Negativfälle prüfen. Abhängigkeiten ausschließlich über die benannten Grenzen führen. Jede neue Fähigkeit braucht Registereintrag, Test, Rechteentscheidung und sichtbaren Prüfstand.
-4. Vor Übergabe getrennt je Modul Build, vet, geeignete Offline-Tests und bei Nebenläufigkeit Race-Prüfung auswerten. Bei Webänderungen zusätzlich Typprüfung, Produktionsbuild, Komponenten- und Browserablauf. Fehlende Voraussetzungen benennen. Ausgangsfehler von Regressionen trennen.
+4. Vor Übergabe getrennt je Modul Build, vet, ausschließlich positiv geprüfte Offline-Tests gemäß 09 (kein pauschaler Root-Testlauf) und bei Nebenläufigkeit Race-Prüfung auswerten. Bei Webänderungen zusätzlich Typprüfung, Produktionsbuild, Komponenten- und Browserablauf. Fehlende Voraussetzungen benennen. Ausgangsfehler von Regressionen trennen.
 5. Abschlussbericht mit Paket, geändertem Umfang, Testbelegen, offenen Grenzen und nächstem zulässigem Paket. Bei Widerspruch mit Datenverlust, Vertragsbruch, Kosten oder erweiterten Rechten betroffenen Pfad stoppen und Entscheidung einholen. Ein Vorschlag im Plan ist keine Freigabe.
 
 ## Was aus Round one wo geprüft wird
