@@ -77,3 +77,7 @@ Trockene Soll-Simulation vor Codingübergabe (keine behaupteten Testergebnisse):
 - E8: Baseline-Root und Beispiele offline vergleichen, neues Modul separat bauen; Verbraucherreferenz inklusive Resume bytegleich oder ausdrücklich vereinbarter semantischer Vergleich. Fehlender Verbraucher → BLOCKED. Dashboard ohne Providerverkehr, Messfixture 1 Mio. Bars/10.000 Einträge, 30 Warmläufe und Mount-Test; Messziel verfehlt → FAIL Leistungsabnahme bis explizite Entscheidung.
 
 Für jeden Fall tatsächliche Test-ID, Fixturehash, Eingangssnapshot, Akteur/Rechte, Soll/Ist, Ausgangssnapshot/Artefakthash und Status im Abnahmebericht. Codingauftrag stoppt an ungeklärter Paketvoraussetzung, meldet Blocker und bearbeitet nur unabhängige freigegebene Arbeit. Keine automatische Rechte-, Budget- oder Scope-Erweiterung.
+
+## Verbindliche Maintainer-Auflösung
+
+[09 · Übergabevertrag](09-handoff-contract.md) präzisiert die Paketgates und die A0-R1–R4-Nachweise. E8 ist in Root-Bestandsschutz (E8a), Legacy-Verbraucher (E8b) und Dashboard/Leistung (E8c) getrennt. A0 dokumentiert Blocker; R2/R3 verhindern keine unabhängige A1-Entwicklung. Ein ausdrücklich erteilter Gesamtauftrag darf im freigegebenen Scope nach den Paketgates fortschreiten, ohne Einzelbeauftragungen zu verlangen. Keine pauschalen Root-Tests, keine Secret-Dateien, keine echten Order-/Account-Aufrufe und keine Generatoraktualisierung in der Baseline. Externe Freigaben bleiben separat.
