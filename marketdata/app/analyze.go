@@ -24,6 +24,9 @@ type SnapshotPort interface {
 // ArtifactStore persists rendered export bytes content-addressed.
 type ArtifactStore interface {
 	PutBytes(b []byte) (string, error)
+	// GetBytes reads an artifact back by content hash (A6 recipe
+	// results / analysis exports). Missing objects are errors.
+	GetBytes(hash string) ([]byte, error)
 }
 
 // ExportPlanStore persists export previews for hash-bound starts.
@@ -44,6 +47,9 @@ type ExportPlan struct {
 	QualityDecision string       `json:"qualityDecision"`
 	Rows            int          `json:"rows"`
 	PlanHash        string       `json:"planHash"`
+	// ResultArtifactID binds analysis exports to a recipe result
+	// artifact instead of snapshot bars (A6, 03 recipe export).
+	ResultArtifactID string `json:"resultArtifactId,omitempty"`
 }
 
 // --- opaque pagination cursor (03): bound to actor/snapshot/filter ---

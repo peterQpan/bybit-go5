@@ -2,7 +2,6 @@ package storage
 
 import (
 	"bytes"
-	"database/sql"
 	"encoding/json"
 	"fmt"
 	"os"
@@ -14,33 +13,61 @@ import (
 	"github.com/DawnKosmos/bybit-go5/marketdata/domain"
 )
 
-// SnapshotBars reads the bars of the latest manifest for snapshotID,
-// filtered by series and half-open range. Snapshots are immutable: a
-// later revision publishes a NEW manifest and never rewrites this one
-// (02: alter Snapshot bleibt). Latest = most recently published manifest
-// carrying that snapshot_id.
+// SnapshotBars reads the bars of the logical snapshot snapshotID,
+// filtered by series and half-open range. WHY union over manifests:
+// snapshot_id is the logical snapshot identity; each publication adds
+// one immutable manifest (a page or series object), so a multi-series
+// or multi-page snapshot is the union of its manifests in publication
+// order (compare_get reads two series from ONE snapshot, 03). Every
+// manifest stays immutable; a revised dataset gets a NEW snapshot_id
+// (02: alter Snapshot bleibt) — union never rewrites history.
 
 func (s *Store) latestManifest(snapshotID string) (manifestID string, entries []string, err error) {
-	err = s.DB.QueryRow(`SELECT manifest_id FROM manifests WHERE snapshot_id=? ORDER BY created_at DESC, manifest_id DESC LIMIT 1`, snapshotID).Scan(&manifestID)
-	if err == sql.ErrNoRows {
-		return "", nil, fmt.Errorf("snapshot not found: %s", snapshotID)
-	}
+	idRows, err := s.DB.Query(`SELECT manifest_id FROM manifests WHERE snapshot_id=? ORDER BY created_at, manifest_id`, snapshotID)
 	if err != nil {
 		return "", nil, err
 	}
-	rows, err := s.DB.Query(`SELECT hash FROM manifest_entries WHERE manifest_id=? ORDER BY position`, manifestID)
-	if err != nil {
-		return "", nil, err
-	}
-	defer rows.Close()
-	for rows.Next() {
-		var h string
-		if err := rows.Scan(&h); err != nil {
+	var ids []string
+	for idRows.Next() {
+		var id string
+		if err := idRows.Scan(&id); err != nil {
+			idRows.Close()
 			return "", nil, err
 		}
-		entries = append(entries, h)
+		ids = append(ids, id)
 	}
-	return manifestID, entries, rows.Err()
+	if err := idRows.Err(); err != nil {
+		idRows.Close()
+		return "", nil, err
+	}
+	idRows.Close()
+	if len(ids) == 0 {
+		return "", nil, fmt.Errorf("snapshot not found: %s", snapshotID)
+	}
+	seen := map[string]bool{}
+	for _, mid := range ids {
+		rows, err := s.DB.Query(`SELECT hash FROM manifest_entries WHERE manifest_id=? ORDER BY position`, mid)
+		if err != nil {
+			return "", nil, err
+		}
+		for rows.Next() {
+			var h string
+			if err := rows.Scan(&h); err != nil {
+				rows.Close()
+				return "", nil, err
+			}
+			if !seen[h] {
+				seen[h] = true
+				entries = append(entries, h)
+			}
+		}
+		if err := rows.Err(); err != nil {
+			rows.Close()
+			return "", nil, err
+		}
+		rows.Close()
+	}
+	return ids[len(ids)-1], entries, nil
 }
 
 func (s *Store) SnapshotExists(snapshotID string) bool {

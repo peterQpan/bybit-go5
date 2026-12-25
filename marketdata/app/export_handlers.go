@@ -130,11 +130,11 @@ func (s *Service) handleExportPreview(actor Actor, params map[string]any) (any, 
 	if profile == "legacy-csv" || strings.HasPrefix(profile, "legacy") {
 		return nil, domain.Unavailable("legacy-csv profile (locked until external consumer contract, 09 R3)")
 	}
+	if resultID := paramString(params, "resultArtifactId"); resultID != "" {
+		return s.handleAnalysisExportPreview(actor, profile, resultID)
+	}
 	if !outputs.DatasetProfiles[profile] {
 		return nil, domain.InvalidInput("profile", "unsupported profile: "+profile)
-	}
-	if paramString(params, "resultArtifactId") != "" {
-		return nil, domain.Unavailable("analysis result exports land with recipe results (A6)")
 	}
 	snapshots := paramStringList(params, "snapshotIds")
 	if len(snapshots) == 0 {
@@ -226,15 +226,25 @@ func (s *Service) handleExportStart(actor Actor, params map[string]any) (any, *d
 	if terr != nil {
 		return nil, &domain.AppError{Code: domain.ErrInvalidState, Message: terr.Error()}
 	}
-	bars, _, aerr := s.collectExportBars(plan)
-	if aerr != nil {
-		_, _ = s.Jobs.TransitionJob(cur.ID, cur.Version, JobFailed)
-		return nil, aerr
-	}
-	data, aerr := s.renderExport(plan.Profile, bars, plan.FieldIDs)
-	if aerr != nil {
-		_, _ = s.Jobs.TransitionJob(cur.ID, cur.Version, JobFailed)
-		return nil, aerr
+	var data []byte
+	var aerr *domain.AppError
+	if plan.ResultArtifactID != "" {
+		data, aerr = s.renderAnalysisResult(plan.Profile, plan.ResultArtifactID)
+		if aerr != nil {
+			_, _ = s.Jobs.TransitionJob(cur.ID, cur.Version, JobFailed)
+			return nil, aerr
+		}
+	} else {
+		bars, _, aerr := s.collectExportBars(plan)
+		if aerr != nil {
+			_, _ = s.Jobs.TransitionJob(cur.ID, cur.Version, JobFailed)
+			return nil, aerr
+		}
+		data, aerr = s.renderExport(plan.Profile, bars, plan.FieldIDs)
+		if aerr != nil {
+			_, _ = s.Jobs.TransitionJob(cur.ID, cur.Version, JobFailed)
+			return nil, aerr
+		}
 	}
 	hash, err := s.Artifacts.PutBytes(data)
 	if err != nil {

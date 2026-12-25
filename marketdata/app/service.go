@@ -3,6 +3,7 @@ package app
 import (
 	"io"
 
+	"github.com/DawnKosmos/bybit-go5/marketdata/compute"
 	"github.com/DawnKosmos/bybit-go5/marketdata/domain"
 )
 
@@ -23,7 +24,11 @@ type Service struct {
 	Snapshot      SnapshotPort // optional A5 snapshot reads
 	Artifacts     ArtifactStore
 	ExportPlans   ExportPlanStore
+	CuratePlans   CuratePlanStore // optional A6; nil fails curate ops closed
+	Recipes       RecipeStore     // optional A6; nil fails recipe ops closed
 	ParquetWriter func(w io.Writer, bars []domain.Bar) error
+	// MLWriter writes ML examples as Parquet (A6); nil disables ml mode.
+	MLWriter func(w io.Writer, examples []compute.MLExample) error
 }
 
 func NewService(clock Clock) *Service {
@@ -93,6 +98,86 @@ func (s *Service) Dispatch(req Request) (Envelope, *domain.AppError) {
 		return env, nil
 	case "sample_get":
 		res, aerr := s.handleSample(req.Actor, req.Params)
+		if aerr != nil {
+			return env, withReqID(aerr, reqID)
+		}
+		env.Result = res
+		return env, nil
+	case "profile_get":
+		// WHY same handler: 03 gives quality/profile one row contract;
+		// profile adds the distribution/returns metrics of the shared
+		// registry (04), quality stays available on the same metrics.
+		res, aerr := s.handleQuality(req.Actor, req.Params)
+		if aerr != nil {
+			return env, withReqID(aerr, reqID)
+		}
+		env.Result = res
+		return env, nil
+	case "compare_get":
+		res, aerr := s.handleCompare(req.Actor, req.Params)
+		if aerr != nil {
+			return env, withReqID(aerr, reqID)
+		}
+		env.Result = res
+		return env, nil
+	case "chart_get":
+		res, aerr := s.handleChart(req.Actor, req.Params)
+		if aerr != nil {
+			return env, withReqID(aerr, reqID)
+		}
+		env.Result = res
+		return env, nil
+	case "indicator_get":
+		res, aerr := s.handleIndicator(req.Actor, req.Params)
+		if aerr != nil {
+			return env, withReqID(aerr, reqID)
+		}
+		env.Result = res
+		return env, nil
+	case "curate_preview":
+		res, aerr := s.handleCuratePreview(req.Actor, req.Params)
+		if aerr != nil {
+			return env, withReqID(aerr, reqID)
+		}
+		env.Result = res
+		return env, nil
+	case "curate_start":
+		res, aerr := s.handleCurateStart(req.Actor, req.Params)
+		if aerr != nil {
+			return env, withReqID(aerr, reqID)
+		}
+		env.Result = res
+		return env, nil
+	case "recipe_preview":
+		res, aerr := s.handleRecipePreview(req.Actor, req.Params)
+		if aerr != nil {
+			return env, withReqID(aerr, reqID)
+		}
+		env.Result = res
+		return env, nil
+	case "recipe_save":
+		res, aerr := s.handleRecipeSave(req.Actor, req.Params)
+		if aerr != nil {
+			return env, withReqID(aerr, reqID)
+		}
+		env.Result = res
+		return env, nil
+	case "recipe_get":
+		res, aerr := s.handleRecipeGet(req.Actor, req.Params)
+		if aerr != nil {
+			return env, withReqID(aerr, reqID)
+		}
+		env.Result = res
+		return env, nil
+	case "recipe_run":
+		res, aerr := s.handleRecipeRun(req.Actor, req.Params)
+		if aerr != nil {
+			return env, withReqID(aerr, reqID)
+		}
+		env.Result = res
+		return env, nil
+	case "recipe_result_get":
+		res, aerr := s.handleRecipeResultGet(req.Actor, req.Params)
 		if aerr != nil {
 			return env, withReqID(aerr, reqID)
 		}

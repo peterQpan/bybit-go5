@@ -18,12 +18,24 @@ type MetricDef struct {
 }
 
 var Metrics = map[string]MetricDef{
-	"slot-coverage":    {ID: "slot-coverage", Version: 1, Unit: "ratio", Kind: "ratio"},
-	"field-missing":    {ID: "field-missing", Version: 1, Unit: "ratio", Kind: "ratio"},
-	"ohlcv-violations": {ID: "ohlcv-violations", Version: 1, Unit: "count", Kind: "count"},
-	"duplicate-count":  {ID: "duplicate-count", Version: 1, Unit: "count", Kind: "count"},
-	"observed-count":   {ID: "observed-count", Version: 1, Unit: "count", Kind: "count"},
-	"final-count":      {ID: "final-count", Version: 1, Unit: "count", Kind: "count"},
+	"slot-coverage":     {ID: "slot-coverage", Version: 1, Unit: "ratio", Kind: "ratio"},
+	"field-missing":     {ID: "field-missing", Version: 1, Unit: "ratio", Kind: "ratio"},
+	"ohlcv-violations":  {ID: "ohlcv-violations", Version: 1, Unit: "count", Kind: "count"},
+	"duplicate-count":   {ID: "duplicate-count", Version: 1, Unit: "count", Kind: "count"},
+	"observed-count":    {ID: "observed-count", Version: 1, Unit: "count", Kind: "count"},
+	"final-count":       {ID: "final-count", Version: 1, Unit: "count", Kind: "count"},
+	"revision-count":    {ID: "revision-count", Version: 1, Unit: "count", Kind: "count"},
+	"price-min":         {ID: "price-min", Version: 1, Unit: "price", Kind: "decimal"},
+	"price-p50":         {ID: "price-p50", Version: 1, Unit: "price", Kind: "decimal"},
+	"price-p95":         {ID: "price-p95", Version: 1, Unit: "price", Kind: "decimal"},
+	"price-max":         {ID: "price-max", Version: 1, Unit: "price", Kind: "decimal"},
+	"volume-min":        {ID: "volume-min", Version: 1, Unit: "quantity", Kind: "decimal"},
+	"volume-p50":        {ID: "volume-p50", Version: 1, Unit: "quantity", Kind: "decimal"},
+	"volume-p95":        {ID: "volume-p95", Version: 1, Unit: "quantity", Kind: "decimal"},
+	"volume-max":        {ID: "volume-max", Version: 1, Unit: "quantity", Kind: "decimal"},
+	"return-volatility": {ID: "return-volatility", Version: 1, Unit: "log-return", Kind: "decimal"},
+	"latency-median-ms": {ID: "latency-median-ms", Version: 1, Unit: "ms", Kind: "decimal"},
+	"latency-p95-ms":    {ID: "latency-p95-ms", Version: 1, Unit: "ms", Kind: "decimal"},
 }
 
 type QualityRow struct {
@@ -141,6 +153,70 @@ func ComputeQuality(bars []domain.Bar, window domain.Range, listingStart time.Ti
 			row.Value = int64(n)
 			row.ValidCount = n
 			row.ExcludedCount = len(inWindow) - n
+		case "revision-count":
+			// 04: identical extras are duplicates (duplicate-count);
+			// differing rewrites of the same slot are revisions.
+			first := map[time.Time]domain.Bar{}
+			revs := 0
+			for _, b := range inWindow {
+				prev, seen := first[b.OpenTime]
+				if !seen {
+					first[b.OpenTime] = b
+					continue
+				}
+				if barTuple(prev) != barTuple(b) {
+					revs++
+				}
+			}
+			row.Value = int64(revs)
+			row.ValidCount = len(first)
+			row.ExcludedCount = revs
+		case "price-min", "price-p50", "price-p95", "price-max",
+			"volume-min", "volume-p50", "volume-p95", "volume-max":
+			// 04 distribution over close (price) / volume, nearest-rank
+			// percentiles on exact decimal strings — no float involved.
+			field := "close"
+			if id[:6] == "volume" {
+				field = "volume"
+			}
+			vals := presentValues(inWindow, field)
+			row.ValidCount = len(vals)
+			row.ExcludedCount = len(inWindow) - len(vals)
+			if len(vals) == 0 {
+				row.Reason = strptr("no present " + field + " values")
+				break
+			}
+			switch id {
+			case "price-min", "volume-min":
+				row.Value = vals[0]
+			case "price-max", "volume-max":
+				row.Value = vals[len(vals)-1]
+			case "price-p50", "volume-p50":
+				row.Value = percentile(vals, 50)
+			case "price-p95", "volume-p95":
+				row.Value = percentile(vals, 95)
+			}
+		case "return-volatility":
+			// 04: sample stddev of log returns over (last) 20 valid
+			// consecutive returns. WHY float64: the logarithm is
+			// irrational; rendered once at scale 18 (deterministic
+			// for identical inputs on one Go math implementation).
+			rets := logReturns(inWindow)
+			row.ValidCount = len(rets)
+			row.ExcludedCount = len(inWindow) - len(rets)
+			if len(rets) < 2 {
+				row.Reason = strptr("fewer than 2 consecutive valid returns")
+				break
+			}
+			if len(rets) > 20 {
+				rets = rets[len(rets)-20:]
+			}
+			row.Value = formatFloat18(sampleStdDev(rets))
+		case "latency-median-ms", "latency-p95-ms":
+			// Bar snapshots carry no publication/receipt times (02 axes
+			// exist at capture, not in the bar contract): honest null,
+			// never a fabricated latency (04).
+			row.Reason = strptr("no publication/receipt times stored for bars")
 		}
 		rows = append(rows, row)
 	}

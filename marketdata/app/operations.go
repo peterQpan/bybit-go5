@@ -55,28 +55,28 @@ func operationCatalog() []Operation {
 		{ID: "job_resume", Right: "control", Package: "A4", Implemented: true, Request: jobControl()},
 		{ID: "job_cancel", Right: "control", Package: "A4", Implemented: true, Request: jobControl()},
 		{ID: "quality_get", Right: "read", Package: "A5", Implemented: true, Request: analysisBase()},
-		{ID: "profile_get", Right: "read", Package: "A6", Request: analysisBase()},
-		{ID: "compare_get", Right: "read", Package: "A6", Request: join(
+		{ID: "profile_get", Right: "read", Implemented: true, Package: "A6", Request: analysisBase()},
+		{ID: "compare_get", Right: "read", Implemented: true, Package: "A6", Request: join(
 			analysisBase(), optStr("comparisonRaster"))},
 		{ID: "sample_get", Right: "sample", Package: "A5", Implemented: true, Request: join(
 			reqStr("snapshotId"), reqStr("seriesId"), rangeReq,
 			FieldSpec{Name: "fieldIds", Type: "array", Required: true, MinItems: 1, MaxItems: 12},
 			optInt("count"), optStr("cursor"))},
-		{ID: "chart_get", Right: "read", Package: "A6", Request: join(
+		{ID: "chart_get", Right: "read", Implemented: true, Package: "A6", Request: join(
 			reqStr("snapshotId"), seriesIDs, rangeReq, reqStr("timeAxis"),
 			reqStr("raster"), optInt("pointBudget"), optStr("cursor"), optStr("execution"))},
-		{ID: "indicator_get", Right: "read", Package: "A6", Request: join(
+		{ID: "indicator_get", Right: "read", Implemented: true, Package: "A6", Request: join(
 			reqStr("snapshotId"), seriesIDs, rangeReq, reqStr("timeAxis"), reqStr("raster"),
 			reqStr("indicatorId"), reqInt("indicatorVersion"),
 			FieldSpec{Name: "parameters", Type: "object", Required: true},
 			optInt("pointBudget"), optStr("execution"))},
-		{ID: "curate_preview", Right: "plan", Package: "A6", Request: join(
+		{ID: "curate_preview", Right: "plan", Implemented: true, Package: "A6", Request: join(
 			FieldSpec{Name: "snapshotIds", Type: "array", Required: true, MinItems: 1, MaxItems: 20},
 			reqObj("recipe"))},
 		{ID: "export_preview", Right: "plan", Package: "A5", Implemented: true, Request: join(
 			optArr("snapshotIds"), optStr("resultArtifactId"),
 			reqStr("profile"), optObj("range"), optArr("fieldIds"), reqObj("recipe"))},
-		{ID: "curate_start", Right: "curate", Package: "A6", Request: join(
+		{ID: "curate_start", Right: "curate", Implemented: true, Package: "A6", Request: join(
 			reqStr("planId"), reqStr("planHash"), idem)},
 		{ID: "export_start", Right: "export", Package: "A5", Implemented: true, Request: join(
 			reqStr("planId"), reqStr("planHash"), idem)},
@@ -96,17 +96,17 @@ func operationCatalog() []Operation {
 			FieldSpec{Name: "evidenceIds", Type: "array", Required: true, MinItems: 1, MaxItems: 20},
 			enumField("classification", "provider", "access", "limit", "transient", "gap", "parser", "discovery", "unknown"),
 			reqStr("description"), idem)},
-		{ID: "recipe_preview", Right: "plan", Package: "A6", Request: join(
+		{ID: "recipe_preview", Right: "plan", Implemented: true, Package: "A6", Request: join(
 			FieldSpec{Name: "snapshotIds", Type: "array", Required: true, MinItems: 1, MaxItems: 20},
 			enumField("analysisOperation", "quality", "profile", "compare", "chart", "indicator"),
 			reqObj("parameters"))},
-		{ID: "recipe_save", Right: "compute", Package: "A6", Request: join(
+		{ID: "recipe_save", Right: "compute", Implemented: true, Package: "A6", Request: join(
 			reqStr("planId"), reqStr("planHash"), optStr("parentRecipeId"),
 			reqInt("expectedVersion"), idem)},
-		{ID: "recipe_get", Right: "read", Package: "A6", Request: join(reqStr("recipeId"), reqInt("version"))},
-		{ID: "recipe_run", Right: "compute", Package: "A6", Request: join(
+		{ID: "recipe_get", Right: "read", Implemented: true, Package: "A6", Request: join(reqStr("recipeId"), reqInt("version"))},
+		{ID: "recipe_run", Right: "compute", Implemented: true, Package: "A6", Request: join(
 			reqStr("recipeId"), reqInt("version"), budget, idem)},
-		{ID: "recipe_result_get", Right: "read", Package: "A6", Request: join(
+		{ID: "recipe_result_get", Right: "read", Implemented: true, Package: "A6", Request: join(
 			reqStr("artifactId"), optStr("cursor"), optInt("limit"))},
 	}
 	return ops
