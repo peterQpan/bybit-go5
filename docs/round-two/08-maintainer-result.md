@@ -54,3 +54,7 @@ Stand: 25. Dezember 2026. Grundlage: `plan/round-two` auf diesem Arbeitsstand. D
 1. A0 als eigenständiges Paket beauftragen: Root, Generator, Beispiele, CSV-Verbraucher und die zulässige Testumgebung gegen den beauftragten Stand inventarisieren; A0-R1 bis A0-R4 als Ausgangsbefunde übernehmen und die fehlenden Nachweise dokumentieren (`06-umsetzung.md:7`, `06-umsetzung.md:21–25`).
 2. Erst nach A0 und gesonderter Paketfreigabe A1 mit Registry, Schemas, Fehlern, Berechtigungsmodell und minimaler HTTP-/MCP-Contract-Harness (`06-umsetzung.md:8`, `06-umsetzung.md:53`).
 3. Bei Widerspruch zu Datenverlust, Vertragsbruch, Kosten oder erweiterten Rechten den betroffenen Pfad stoppen und Entscheidung einholen (`README.md:22`).
+
+## 6 · Auflösung und Geltung
+
+Die Befunde 1–5 bleiben historische Preflight-Feststellungen. Ihre normative Auflösung steht in [09 · Übergabevertrag](09-handoff-contract.md): R1–R4 in Abschnitt 2, offene Entscheidungen in Abschnitt 3, fachliche Operationsverträge in Abschnitt 4, Gesamtauftrag und Blockadepfade in Abschnitten 1/5. Die frühere Forderung nach gesonderter Beauftragung jedes einzelnen Pakets wird durch einen ausdrücklich erteilten Gesamtauftrag mit Paketgates ersetzt. Keine Freigabe zur Implementierung durch dieses Dokument. Alle tatsächlichen Nachweise bleiben NOT_RUN/BLOCKED, bis die zuständigen Pakete sie erbringen.
