@@ -83,3 +83,26 @@ DuckDB, Parquet-Writer, React/Radix/Tailwind, Lightweight Charts und ECharts sin
 2. Für A1–A8 eine Matrix `Paket → Operationen → Schemas → Fixture → Offline-/Live-Abnahme → Rückweg` aufnehmen. F6–F13 an der jeweiligen Paketgrenze konkretisieren.
 3. Vor Übergabe an ein Codingmodell eine trockene Simulation von E1, E2, E4 und E8 anhand der alleinigen Dokumentation durchführen: Jede Eingabe, jeder Statuswechsel und jedes prüfbare Ergebnis muss benannt sein.
 4. Eine Implementierung erst getrennt beauftragen. Dieser Audit ändert keine Planverträge automatisch.
+
+
+## Auflösung des Audits · zweiter Planungsdurchgang
+
+Die ursprünglichen Befunde oben bleiben als historische Auditspur erhalten. Die nachfolgenden Vertragspräzisierungen sind verbindliche Bestandteile von Round two; bei älterer verkürzter Darstellung gilt die jeweils explizite Präzisierung. Status „planerisch adressiert“ bedeutet nicht implementiert, getestet oder live verifiziert.
+
+| Befund | Verbindlicher Ort | Nachweis bei Umsetzung |
+|---|---|---|
+| F1 | 03 Registry; 06 Paketmatrix | A1 Harness, A7 Parität |
+| F2 | 01 Capture-Entscheidung; 02 Rohbeleg | A0 lokale Probe, A2 Crash-/Bodyfixtures |
+| F3 | 01/02 Inventar; 06 A3/B1 | Quellenabschluss und getrennte Live-Status |
+| F4 | 03 Sicherheitsvertrag; 05 Freigabekontrolle | A1/A7 Akteurs-, Widerrufs- und Löschtests |
+| F5 | 02 asOf/v1; 04 ML-Sicht | A6/E6 Revision, Backfill, Split |
+| F6 | 02 Journal und Pins | A2 Crashmatrix, Backup/Restore |
+| F7 | 02 Kalender und Seitenvertrag | A3/A4 Grenzfixture und genehmigte Probe |
+| F8 | 02 Feldidentität | A3/A5 Typwechsel, Reindex, Projektion |
+| F9 | 03 Analysevertrag; 04 Grenzen | A5–A7 Schema-/Limit-/Paritätstests |
+| F10 | 06 Abnahmestatus | A0/A5/E8 Verbrauchernachweis oder BLOCKED |
+| F11 | 05 Zeitkontrollen | A8 Browser- und Servervalidierung |
+| F12 | 03 Rezeptoperationen; 04 Ergebnisvertrag | A6 Hash, Replay, Export, Eigentum |
+| F13 | 01 Dependency-Gate; 05 Messung; 06 Matrix | Paket-Builds, Lizenzentscheidung und A8 Messbericht |
+
+Alle 13 Befunde sind planerisch adressiert. Die konkreten maschinenlesbaren Schemas, versionsgebundenen Dependency-Entscheidungen, Fixture-Ergebnisse und Providerbelege entstehen erst in den zugeordneten Umsetzungspaketen; sie werden nicht als bereits geliefert behauptet. Externe CSV-Verbraucher, zugelassene Live-Proben und Zielplattformnachweise können weiterhin blockieren. E1/E2/E4/E8 enthalten in 06 eine trockene Soll-Simulation. Keine Implementierungsfreigabe durch diesen Planungscommit.
