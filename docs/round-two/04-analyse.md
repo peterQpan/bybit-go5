@@ -1,0 +1,33 @@
+# 04 · Qualität, Analyse und Datenprodukte
+
+## Grenzen
+
+Listen standardmäßig 25, maximal 100 Einträge. Stichprobe nur auf ausdrückliche Anfrage, Standard 5, maximal 20 Zeilen und 12 Felder, niemals den gesamten Datenstand liefern. Würde die Auswahl den ganzen Bestand offenlegen, Umfang auf Bestand minus eins reduzieren, bei einer Zeile nur Metadaten. Keine automatische Seitenschleife. Ganze Datasets ausschließlich als verwaltete lokale Artefaktreferenz. MCP maximal 64 KiB pro Ergebnis einschließlich Metadaten, höchstens 100 Aggregatgruppen oder 200 Chartpunkte. HTTP maximal 1 MiB und 2.000 Chartpunkte über alle Serien. Grenzverletzung mit engerem Vorschlag beantworten, niemals still abschneiden. Gleichheitstests mit gemeinsamem kleineren Budget.
+
+Interaktiv maximal 128 MiB geschätzter Scan, 5 Sekunden, ein gleichzeitiger Scan. Vorher Partitionen und Spalten über Manifest eingrenzen. Bei unbekannter oder höherer Last Job anbieten. Analyseworker mit 512 MiB Speicherbudget, zwei Threads, begrenztem temporärem Verzeichnis, ohne Netz oder freie Erweiterungen. Jobstandard 2 GiB Scan, 120 Sekunden, 1 GiB temporär. Abbruch räumt eigene temporäre Resultate auf. Nur registrierte Operationen, gebundene Parameter, vom Katalog aufgelöste Lesepfade. Keine freien SQL-Ausdrücke. Laufzeit, gelesene Bytes und Abbruchgrund messen, Schätzung separat zeigen.
+
+## Erste Definitionen v1
+
+| Metrik | Regel |
+|---|---|
+| Slot-Abdeckung | eindeutige finale beobachtete erwartete Slots / erwartete Slots nach Kalender und Listing. Bei unbekanntem oder leerem Nenner null mit Grund |
+| Feldfehlquote | fehlend oder explizit null / beobachtete Zeilen, beide Ursachen zusätzlich getrennt |
+| Duplikate und Revisionen | zusätzliche identische Beobachtungen und abweichende Revisionen getrennt zählen |
+| Latenz | Empfang minus Publikation in ms, Median und p95 nach Nearest Rank, negative Werte markieren, Backfill getrennt |
+| OHLCV | low ≤ min(open,close) ≤ max(open,close) ≤ high, Volumen ≥ 0, Preisgrenzen je Instrument. Fehler markieren |
+| Rendite und Volatilität | ln(close[t] / close[t−1]) für aufeinanderfolgende positive Schlusskurse, Stichprobenstandardabweichung über 20 gültige aufeinanderfolgende Renditen, ohne Annualisierung |
+| Verteilung | Anzahl, Minimum, p50, p95 und Maximum für Preis und Volumen je identischer Einheit |
+| Quellenvergleich | Differenz A minus B bei gleichem Raster, Preisbegriff und Einheit. Pearson auf paarweise gültigen Renditen mit n, null bei n < 2 oder konstanter Reihe |
+
+Ereignisströme ohne Sollraster melden Sequenzbrüche und Beobachtungsfenster. Keine erfundene Prozentabdeckung. Später Spread als Ask minus Bid, Liquidität als verfügbare Menge je ausgewiesenem Preisband und Seite, Ausreißer per versioniertem Schwellenrezept. Keine automatische Ausreißerentfernung. Alle Metriken mit Definition, Einheit, Version, gültiger Anzahl, Ausschlüssen und Zeitachse. Ereignis-, Publikations- und Empfangssicht wechseln den gesamten Vergleich. Unbekannte Zeiten zählen separat.
+
+Indikatorregister enthält ID, Version, Eingangsserien, erforderliche Feld-IDs, Parameterschema, Warm-up, Lückenregel, Einheit und Ausgabeserien mit Paneel. Erster Indikator SMA(20) über finale Schlusskurse, Fenster 2 bis 500 wählbar. N−1 vorherige Bars desselben Snapshots zusätzlich laden. Nur zusammenhängende gültige Werte, nach Lücke neu beginnen, sonst null. Ausgabe am Ende der letzten verwendeten Kerze. UI und MCP nutzen denselben Dienst. Ableitung nur über explizites Kurationsrezept speichern.
+
+## Vom Bestand zum Export
+
+1. Eingangs-Snapshot, Serien, Exportfenster innerhalb des Bestands, Zeitachse, Feld-IDs und Reihenfolge, Versionsauswahl, Kalender, Lückenpolitik, Segmentierung und Zielprofil binden. Alle tatsächlich beobachteten Felder über versionierte Pfade einschließlich verschachtelter Providerwerte zugänglich machen. Unbekannte Positionsfelder mit Index und Schemaversion. Verschachtelte Werte im CSV als verlustfreier JSON-Text. Namenskollisionen durch Namensraum lösen. Kein stiller Typwechsel.
+2. Qualitätsvorschau zeigt je Schritt betroffene, entfernte, imputierte und verbleibende Zeilen sowie Gründe. Standard bewahrt beobachtete Werte und markiert Lücken. Auswahl über Lücken erst nach sichtbarer Zustimmung. Optionale Mindestabdeckung und Pflichtfelder nur für dieses Produkt durchsetzen, unbekannter Pflichtwert scheitert. Beschädigter Snapshot, ungültiges Rezept oder fehlende Nutzungsfreigabe verhindern betroffene Ausgabe.
+3. Transformationen in gespeicherter Reihenfolge. Resampling nur zu kompatiblem gröberem Raster mit erstem Open, maximalem High, minimalem Low, letztem Close und Summen gleichartiger Mengen. Teilbuckets markieren, keine erfundenen Kerzen. As-of-Join je Schlüssel nimmt jüngsten zum Stichtag verfügbaren Wert innerhalb zwingender Toleranz. Kein automatischer Quellenwechsel. Imputation aus Vergangenheit nur ausdrücklich mit Altersgrenze und Maske. Herkunft bis zu Rohhash und Zeilenposition über Zuordnungstabelle erhalten.
+4. Generisches ML-Profil als Parquet mit getrennten Roh-, Feature- und optionalen Label-Produkten. Fensterlänge, Schritt, Horizont, Zieldefinition und Beobachtbarkeitsmaske festhalten. Chronologische explizite Grenzen für Training, Validierung und Endtest über alle Instrumente. Beispiele mit grenzüberschreitenden Eingabe- oder Zielintervallen verwerfen. Sperrabstand mindestens Zielhorizont. Skalierung nur am Training fitten, Parameter fixieren. Endtest von Anpassung ausschließen. Bericht zu Klassen, Fehlwerten, Regimen sofern definiert, Überlappungen und Ausschlüssen. Keine Standard-Handelsstrategie.
+5. Exportprofile neues CSV (UTF-8, LF, Komma, Dezimalpunkt, UTC, Kopfzeile, definierte Nullmaske), partitioniertes Parquet und ML-Parquet. Legacy-CSV strikt eigener Vertrag. Arrow IPC später. PostgreSQL später per Staging, Zielprüfung und Transaktion mit eindeutiger Export-ID. HF erst nach definiertem Verbrauchervertrag, kein Upload.
+6. Manifest mit Schema, Eltern samt Hashes, Feldkatalog, Zeiten, Einheiten, Qualitätsbericht, Rezeptversion, Transformationsversionen, Sortierung, Splits, Nutzungsgrenzen und Partitionen veröffentlichen. Stabile Sortierung nach Serie, Ereigniszeit, Schlüssel und Revision. Inhaltshash über kanonisch serialisierte typisierte Zeilen mit Längenpräfixen, normalisierten Dezimalwerten und Nullmasken. Dataset-Fingerprint über kanonisches JSON von logischen Elternhashes, Schema, Rezept, Regelversionen und Inhaltshash per SHA-256. Laufzeit, Job-ID, physische Pfade und Erstellungszeit ausschließen. Separate Datei-Hashes für Byteintegrität. Gleicher Offline-Lauf ergibt denselben Fingerprint auch bei anderer Dateiaufteilung. Geänderte Feldreihenfolge oder Revision ergibt neuen Fingerprint.
