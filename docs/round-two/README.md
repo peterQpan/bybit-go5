@@ -15,6 +15,7 @@ Das erste nutzbare Ergebnis ist eine lokale historische Datenlinie für öffentl
 - [07 · Audit und Auflösung](07-audit.md)
 - [08 · Maintainer-Ergebnis zum Planstand](08-maintainer-result.md) — historische Preflightbefunde
 - [09 · Verbindliche Übergabe- und Entscheidungsverträge](09-handoff-contract.md) — normative Auflösung von 08; bei verkürzten älteren Aussagen gilt diese Präzisierung.
+- [A0 · Baseline- und Inventurprotokoll](A0-baseline.md) — Ist-Stand auf `dev/data-monster`, Capture-Probe und offene Blocker (keine Produktänderung)
 
 ## Erster Arbeitsauftrag nach gesonderter Beauftragung
 
