@@ -35,9 +35,9 @@ func operationCatalog() []Operation {
 			reqStr("capabilityId"), optStr("discoveryVersion"), optStr("snapshotId"), optStr("seriesId"), page)},
 		{ID: "coverage_get", Right: "read", Package: "A3", Request: join(
 			seriesIDs, rangeReq, reqStr("discoveryVersion"), optStr("snapshotId"))},
-		{ID: "catalog_list", Right: "read", Package: "A2", Request: join(
+		{ID: "catalog_list", Right: "read", Package: "A2", Implemented: true, Request: join(
 			optStr("snapshotId"), optStr("objectKind"), optStr("seriesId"), page)},
-		{ID: "lineage_get", Right: "read", Package: "A2", Request: join(
+		{ID: "lineage_get", Right: "read", Package: "A2", Implemented: true, Request: join(
 			reqStr("artifactId"), enumField("direction", "parents", "children"), page)},
 		{ID: "discovery_refresh", Right: "probe", Package: "A3", Request: join(
 			reqStr("providerId"), budget, idem)},
@@ -80,8 +80,8 @@ func operationCatalog() []Operation {
 			reqStr("planId"), reqStr("planHash"), idem)},
 		{ID: "export_start", Right: "export", Package: "A5", Request: join(
 			reqStr("planId"), reqStr("planHash"), idem)},
-		{ID: "artifact_get", Right: "read", Package: "A5", Request: join(reqStr("artifactId"))},
-		{ID: "storage_get", Right: "read", Package: "A2", Request: join(optStr("objectKind"), page)},
+		{ID: "artifact_get", Right: "read", Package: "A5", Implemented: true, Request: join(reqStr("artifactId"))},
+		{ID: "storage_get", Right: "read", Package: "A2", Implemented: true, Request: join(optStr("objectKind"), page)},
 		{ID: "delete_preview", Right: "plan", Package: "A2", Request: join(
 			FieldSpec{Name: "objectIds", Type: "array", Required: true, MinItems: 1, MaxItems: 100},
 			reqArr("expectedVersions"))},
